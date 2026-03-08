@@ -134,6 +134,8 @@ public static class MediatorServiceCollectionExtensions
                 .Where(t => t is { IsAbstract: false, IsInterface: false }
                     && (filter == null || filter(t)));
 
+            var registeredTypes = new HashSet<Type>();
+
             foreach (var type in allTypes)
             {
                 if (type.IsGenericTypeDefinition)
@@ -143,10 +145,10 @@ public static class MediatorServiceCollectionExtensions
                 }
 
                 if (typeof(IRequestHandler).IsAssignableFrom(type))
-                    RegisterRequestHandlerCore(services, type);
+                    RegisterRequestHandlerCore(services, type, registeredTypes);
 
                 if (typeof(ICommandHandler).IsAssignableFrom(type))
-                    RegisterCommandHandlerCore(services, type);
+                    RegisterCommandHandlerCore(services, type, registeredTypes);
 
                 if (typeof(INotificationHandler).IsAssignableFrom(type))
                     RegisterNotificationHandlerCore(services, type);
@@ -165,13 +167,16 @@ public static class MediatorServiceCollectionExtensions
 
     }
 
-    private static void RegisterRequestHandlerCore(IServiceCollection services, Type handlerType)
+    private static void RegisterRequestHandlerCore(IServiceCollection services, Type handlerType, HashSet<Type>? registeredTypes = null)
     {
         foreach (var handler in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>)))
         {
             var requestType = handler.GetGenericArguments()[0];
-            if (services.Any(d => d.ServiceType == handler))
+            var isDuplicate = registeredTypes is not null
+                ? !registeredTypes.Add(handler)
+                : services.Any(d => d.ServiceType == handler);
+            if (isDuplicate)
                 throw new DuplicateHandlerException(requestType);
 
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
@@ -181,13 +186,16 @@ public static class MediatorServiceCollectionExtensions
         services.AddScoped(typeof(IRequestHandler), sp => sp.GetRequiredService(handlerType));
     }
 
-    private static void RegisterCommandHandlerCore(IServiceCollection services, Type handlerType)
+    private static void RegisterCommandHandlerCore(IServiceCollection services, Type handlerType, HashSet<Type>? registeredTypes = null)
     {
         foreach (var handler in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)))
         {
             var commandType = handler.GetGenericArguments()[0];
-            if (services.Any(d => d.ServiceType == handler))
+            var isDuplicate = registeredTypes is not null
+                ? !registeredTypes.Add(handler)
+                : services.Any(d => d.ServiceType == handler);
+            if (isDuplicate)
                 throw new DuplicateHandlerException(commandType);
 
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
@@ -197,7 +205,10 @@ public static class MediatorServiceCollectionExtensions
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommandHandler<>)))
         {
             var commandType = handler.GetGenericArguments()[0];
-            if (services.Any(d => d.ServiceType == handler))
+            var isDuplicate = registeredTypes is not null
+                ? !registeredTypes.Add(handler)
+                : services.Any(d => d.ServiceType == handler);
+            if (isDuplicate)
                 throw new DuplicateHandlerException(commandType);
 
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
