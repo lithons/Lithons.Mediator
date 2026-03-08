@@ -21,7 +21,7 @@ public class CommandPipeline : ICommandPipeline
     public CommandMiddlewareDelegate Pipeline => _pipeline ??= Setup(x => x.UseCommandHandlers());
 
     /// <inheritdoc />
-    public CommandMiddlewareDelegate Setup(Action<ICommandPipelineBuilder>? setup = default)
+    public CommandMiddlewareDelegate Setup(Action<ICommandPipelineBuilder>? setup = null)
     {
         var builder = new CommandPipelineBuilder(_serviceProvider);
         setup?.Invoke(builder);
@@ -30,5 +30,5 @@ public class CommandPipeline : ICommandPipeline
     }
 
     /// <inheritdoc />
-    public async Task InvokeAsync(CommandContext context) => await Pipeline(context);
+    public async ValueTask InvokeAsync(CommandContext context) => await Pipeline(context);
 }

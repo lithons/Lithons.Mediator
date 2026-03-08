@@ -21,7 +21,7 @@ public class RequestPipeline : IRequestPipeline
     public RequestMiddlewareDelegate Pipeline => _pipeline ??= Setup(x => x.UseRequestHandlers());
 
     /// <inheritdoc />
-    public RequestMiddlewareDelegate Setup(Action<IRequestPipelineBuilder>? setup = default)
+    public RequestMiddlewareDelegate Setup(Action<IRequestPipelineBuilder>? setup = null)
     {
         var builder = new RequestPipelineBuilder(_serviceProvider);
         setup?.Invoke(builder);
@@ -30,5 +30,5 @@ public class RequestPipeline : IRequestPipeline
     }
 
     /// <inheritdoc />
-    public async Task ExecuteAsync(RequestContext context) => await Pipeline(context);
+    public async ValueTask ExecuteAsync(RequestContext context) => await Pipeline(context);
 }
