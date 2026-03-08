@@ -172,13 +172,7 @@ public static class MediatorServiceCollectionExtensions
         foreach (var handler in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>)))
         {
-            var requestType = handler.GetGenericArguments()[0];
-            var isDuplicate = registeredTypes is not null
-                ? !registeredTypes.Add(handler)
-                : services.Any(d => d.ServiceType == handler);
-            if (isDuplicate)
-                throw new DuplicateHandlerException(requestType);
-
+            ThrowIfDuplicateHandler(services, handler, handler.GetGenericArguments()[0], registeredTypes);
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
         }
 
@@ -191,31 +185,29 @@ public static class MediatorServiceCollectionExtensions
         foreach (var handler in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)))
         {
-            var commandType = handler.GetGenericArguments()[0];
-            var isDuplicate = registeredTypes is not null
-                ? !registeredTypes.Add(handler)
-                : services.Any(d => d.ServiceType == handler);
-            if (isDuplicate)
-                throw new DuplicateHandlerException(commandType);
-
+            ThrowIfDuplicateHandler(services, handler, handler.GetGenericArguments()[0], registeredTypes);
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
         }
 
         foreach (var handler in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommandHandler<>)))
         {
-            var commandType = handler.GetGenericArguments()[0];
-            var isDuplicate = registeredTypes is not null
-                ? !registeredTypes.Add(handler)
-                : services.Any(d => d.ServiceType == handler);
-            if (isDuplicate)
-                throw new DuplicateHandlerException(commandType);
-
+            ThrowIfDuplicateHandler(services, handler, handler.GetGenericArguments()[0], registeredTypes);
             services.AddScoped(handler, sp => sp.GetRequiredService(handlerType));
         }
 
         services.AddScoped(handlerType);
         services.AddScoped(typeof(ICommandHandler), sp => sp.GetRequiredService(handlerType));
+    }
+
+    private static void ThrowIfDuplicateHandler(IServiceCollection services, Type handlerInterfaceType, Type messageType, HashSet<Type>? registeredTypes)
+    {
+        var isDuplicate = registeredTypes is not null
+            ? !registeredTypes.Add(handlerInterfaceType)
+            : services.Any(d => d.ServiceType == handlerInterfaceType);
+
+        if (isDuplicate)
+            throw new DuplicateHandlerException(messageType);
     }
 
     private static void RegisterNotificationHandlerCore(IServiceCollection services, Type handlerType)
