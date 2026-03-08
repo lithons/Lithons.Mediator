@@ -84,22 +84,12 @@ public class CommandStrategyTests
     }
 
     [Fact]
-    public async Task BackgroundStrategy_ExecuteAsync_WithResult_WritesCommandContextToChannel_AndReturnsDefault()
+    public async Task BackgroundStrategy_ExecuteAsync_WithResult_ThrowsInvalidOperationException()
     {
-        var innerChannel = Channel.CreateUnbounded<CommandContext>();
-        var commandsChannel = Substitute.For<ICommandsChannel>();
-        commandsChannel.Writer.Returns(innerChannel.Writer);
-        var sp = Substitute.For<IServiceProvider>();
-        sp.GetService(typeof(ICommandsChannel)).Returns(commandsChannel);
-
         var handler = Substitute.For<ICommandHandler>();
         var strategy = CommandStrategy.Background;
-        var context = BuildContext(new SumCommand(1, 2), strategy, handler, typeof(int), sp);
+        var context = BuildContext(new SumCommand(1, 2), strategy, handler, typeof(int));
 
-        var result = await strategy.ExecuteAsync<int>(context);
-
-        Assert.True(innerChannel.Reader.TryRead(out var written));
-        Assert.Same(context.CommandContext, written);
-        Assert.Equal(default, result);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => strategy.ExecuteAsync<int>(context));
     }
 }
