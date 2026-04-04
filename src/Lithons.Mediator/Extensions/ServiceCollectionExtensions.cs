@@ -128,7 +128,7 @@ public static class MediatorServiceCollectionExtensions
             return services;
         }
 
-        internal IServiceCollection AddHandlersFromAssembly(Assembly assembly, Func<Type, bool>? filter = null)
+        public IServiceCollection AddHandlersFromAssembly(Assembly assembly, Func<Type, bool>? filter = null)
         {
             var allTypes = assembly.GetTypes()
                 .Where(t => t is { IsAbstract: false, IsInterface: false }
