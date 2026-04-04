@@ -21,5 +21,5 @@ public interface IRequestPipeline
     /// Executes the pipeline for the given context.
     /// </summary>
     /// <param name="context">The context carrying the request and its execution state.</param>
-    Task ExecuteAsync(RequestContext context);
+    ValueTask ExecuteAsync(RequestContext context);
 }

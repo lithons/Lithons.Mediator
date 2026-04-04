@@ -445,12 +445,12 @@ public class MediatorTests
         public ChannelReader<CommandContext> Reader => _channel.Reader;
     }
 
-    private record BackgroundCommand(int Value) : ICommand<int>;
+    private record BackgroundCommand(int Value) : ICommand;
 
-    private class BackgroundCommandHandler : ICommandHandler<BackgroundCommand, int>
+    private class BackgroundCommandHandler : ICommandHandler<BackgroundCommand>
     {
-        public Task<int> Handle(BackgroundCommand command, CancellationToken cancellationToken)
-            => Task.FromResult(command.Value);
+        public Task Handle(BackgroundCommand command, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     [Fact]

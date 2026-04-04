@@ -21,5 +21,5 @@ public interface ICommandPipeline
     /// Executes the pipeline for the given context.
     /// </summary>
     /// <param name="context">The context carrying the command and its execution state.</param>
-    Task InvokeAsync(CommandContext context);
+    ValueTask InvokeAsync(CommandContext context);
 }

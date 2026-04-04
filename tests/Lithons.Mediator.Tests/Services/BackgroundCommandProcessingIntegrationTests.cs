@@ -105,9 +105,8 @@ public class BackgroundCommandProcessingIntegrationTests
     }
 
     [Fact]
-    public async Task EndToEnd_ResultCommand_BackgroundStrategy_ReturnsDefault_HandlerStillExecutes()
+    public async Task EndToEnd_ResultCommand_BackgroundStrategy_ThrowsInvalidOperationException()
     {
-        var handler = new IncrementCommandHandler();
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
@@ -116,7 +115,6 @@ public class BackgroundCommandProcessingIntegrationTests
             cfg.AddCommandHandler<IncrementCommandHandler>();
             cfg.AddBackgroundCommandProcessing();
         });
-        services.AddSingleton<ICommandHandler<IncrementCommand, int>>(handler);
 
         using var sp = services.BuildServiceProvider();
 
@@ -126,20 +124,9 @@ public class BackgroundCommandProcessingIntegrationTests
         await hostedService.StartAsync(TestContext.Current.CancellationToken);
 
         var mediator = sp.GetRequiredService<IMediator>();
-        var result = await mediator.SendAsync(new IncrementCommand(10), CommandStrategy.Background, TestContext.Current.CancellationToken);
 
-        // Caller gets default immediately
-        Assert.Equal(default, result);
-
-        // Wait for background handler to complete
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (handler.LastResult is null && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        }
-
-        // Handler was still invoked in the background
-        Assert.Equal(11, handler.LastResult);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => mediator.SendAsync(new IncrementCommand(10), CommandStrategy.Background, TestContext.Current.CancellationToken));
 
         await hostedService.StopAsync(TestContext.Current.CancellationToken);
     }
