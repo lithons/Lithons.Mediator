@@ -67,9 +67,10 @@ public class CommandsBackgroundServiceTests
     private static CommandContext CreateCommandContext(
         ICommand command,
         Type? resultType,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        CancellationToken cancellationToken = default)
     {
-        return new CommandContext(command, CommandStrategy.Background, resultType, serviceProvider, default);
+        return new CommandContext(command, CommandStrategy.Background, resultType, serviceProvider, cancellationToken);
     }
 
     [Fact]
@@ -79,8 +80,8 @@ public class CommandsBackgroundServiceTests
         var (channel, service, sp) = CreateService(s =>
             s.AddSingleton<ICommandHandler<PingCommand>>(handler));
 
-        var ctx = CreateCommandContext(new PingCommand(), null, sp);
-        await channel.Writer.WriteAsync(ctx);
+        var ctx = CreateCommandContext(new PingCommand(), null, sp, TestContext.Current.CancellationToken);
+        await channel.Writer.WriteAsync(ctx, TestContext.Current.CancellationToken);
         channel.Writer.Complete();
 
         await service.StartAsync(TestContext.Current.CancellationToken);
@@ -96,7 +97,7 @@ public class CommandsBackgroundServiceTests
         var (channel, service, sp) = CreateService(s =>
             s.AddSingleton<ICommandHandler<AddCommand, int>>(handler));
 
-        var ctx = CreateCommandContext(new AddCommand(3, 4), typeof(int), sp);
+        var ctx = CreateCommandContext(new AddCommand(3, 4), typeof(int), sp, TestContext.Current.CancellationToken);
         await channel.Writer.WriteAsync(ctx);
         channel.Writer.Complete();
 
@@ -116,8 +117,8 @@ public class CommandsBackgroundServiceTests
             s.AddSingleton<ICommandHandler<PingCommand>>(pingHandler);
         });
 
-        await channel.Writer.WriteAsync(CreateCommandContext(new FailingCommand(), null, sp));
-        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp));
+        await channel.Writer.WriteAsync(CreateCommandContext(new FailingCommand(), null, sp, TestContext.Current.CancellationToken));
+        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp, TestContext.Current.CancellationToken));
         channel.Writer.Complete();
 
         await service.StartAsync(TestContext.Current.CancellationToken);
@@ -163,9 +164,9 @@ public class CommandsBackgroundServiceTests
         var (channel, service, sp) = CreateService(s =>
             s.AddSingleton<ICommandHandler<OrderedCommand>>(new OrderedCommandHandler(order)));
 
-        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(1), null, sp));
-        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(2), null, sp));
-        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(3), null, sp));
+        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(1), null, sp, TestContext.Current.CancellationToken));
+        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(2), null, sp, TestContext.Current.CancellationToken));
+        await channel.Writer.WriteAsync(CreateCommandContext(new OrderedCommand(3), null, sp, TestContext.Current.CancellationToken));
         channel.Writer.Complete();
 
         await service.StartAsync(TestContext.Current.CancellationToken);
@@ -205,8 +206,8 @@ public class CommandsBackgroundServiceTests
                 return new PingCommandHandler();
             }));
 
-        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp));
-        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp));
+        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp, TestContext.Current.CancellationToken));
+        await channel.Writer.WriteAsync(CreateCommandContext(new PingCommand(), null, sp, TestContext.Current.CancellationToken));
         channel.Writer.Complete();
 
         await service.StartAsync(TestContext.Current.CancellationToken);

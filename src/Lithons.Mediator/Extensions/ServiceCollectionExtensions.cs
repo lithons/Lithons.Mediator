@@ -128,7 +128,15 @@ public static class MediatorServiceCollectionExtensions
             return services;
         }
 
-        internal IServiceCollection AddHandlersFromAssembly(Assembly assembly, Func<Type, bool>? filter = null)
+        public IServiceCollection AddHandlersFromAssemblies(IEnumerable<Assembly> assemblies, Func<Type, bool>? filter = null)
+        {
+            foreach (var assembly in assemblies)
+                services.AddHandlersFromAssembly(assembly, filter);
+
+            return services;
+        }
+
+        public IServiceCollection AddHandlersFromAssembly(Assembly assembly, Func<Type, bool>? filter = null)
         {
             var allTypes = assembly.GetTypes()
                 .Where(t => t is { IsAbstract: false, IsInterface: false }
@@ -202,9 +210,7 @@ public static class MediatorServiceCollectionExtensions
 
     private static void ThrowIfDuplicateHandler(IServiceCollection services, Type handlerInterfaceType, Type messageType, HashSet<Type>? registeredTypes)
     {
-        var isDuplicate = registeredTypes is not null
-            ? !registeredTypes.Add(handlerInterfaceType)
-            : services.Any(d => d.ServiceType == handlerInterfaceType);
+        var isDuplicate = !registeredTypes?.Add(handlerInterfaceType) ?? services.Any(d => d.ServiceType == handlerInterfaceType);
 
         if (isDuplicate)
             throw new DuplicateHandlerException(messageType);
@@ -237,10 +243,10 @@ public static class MediatorServiceCollectionExtensions
 
     private static void RegisterTypedExceptionHandlerInterfaces(IServiceCollection services, Type handlerType)
     {
-        foreach (var iface in handlerType.GetInterfaces()
+        foreach (var type in handlerType.GetInterfaces()
                      .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IExceptionHandler<>)))
         {
-            services.TryAddScoped(iface, handlerType);
+            services.TryAddScoped(type, handlerType);
         }
     }
 
